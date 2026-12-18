@@ -139,7 +139,7 @@
 
     <div class="escolhido" id="escolhido">Toque em um professor acima para escolher.</div>
 
-    <label for="tempo">Tempo do vencedor <span class="ajuda">(opcional, desempata. Ex.: 4830 ou 48:30)</span></label>
+    <label for="tempo">Tempo do vencedor <span class="ajuda">(opcional, desempata. Ex.: 45 ou 4830)</span></label>
     <input type="text" id="tempo" maxlength="8" placeholder="Ex.: 4830" inputmode="numeric">
 
     <button type="submit" class="enviar" id="btnEnviar">Confirmar palpite</button>
@@ -240,15 +240,22 @@
       : 'Toque em um professor acima para escolher.';
   }
 
-  // Aceita 4830, 48:30, 48,30 ou 48.30 e devolve sempre "mm:ss".
-  // Retorna '' se vazio e null se inválido.
+  // Aceita: "45" (vira 45:00), "4530" ou "45:30" ou "45,30" ou "45.30" (vira 45:30).
+  // Devolve sempre "mm:ss". Retorna '' se vazio e null se inválido.
   function normalizarTempo(t) {
     if (!t) return '';
-    const m = t.match(/^(\d{1,2})\s*[:.,]?\s*(\d{2})$/);
-    if (!m) return null;
-    const seg = parseInt(m[2], 10);
-    if (seg > 59) return null;
-    return m[1].padStart(2, '0') + ':' + m[2];
+    let min, seg, m;
+    if ((m = t.match(/^(\d{1,2})\s*[:.,]\s*(\d{1,2})$/))) {
+      min = m[1]; seg = m[2].padStart(2, '0');
+    } else if ((m = t.match(/^(\d{1,2})$/))) {
+      min = m[1]; seg = '00';
+    } else if ((m = t.match(/^(\d{1,2})(\d{2})$/))) {
+      min = m[1]; seg = m[2];
+    } else {
+      return null;
+    }
+    if (parseInt(seg, 10) > 59) return null;
+    return min.padStart(2, '0') + ':' + seg;
   }
 
   function mostrarMsg(texto, tipo) {
@@ -297,7 +304,7 @@
 
     if (nome.split(' ').length < 2) { mostrarMsg('Digite seu nome completo (nome e sobrenome).', 'erro'); return; }
     if (!escolhido) { mostrarMsg('Escolha um professor acima.', 'erro'); return; }
-    if (tempoBruto && tempo === null) { mostrarMsg('Tempo inválido. Ex.: 4830 ou 48:30.', 'erro'); return; }
+    if (tempoBruto && tempo === null) { mostrarMsg('Tempo inválido. Ex.: 45 (vira 45:00) ou 4830 (vira 48:30).', 'erro'); return; }
 
     $('btnEnviar').disabled = true;
     mostrarMsg('Salvando...', 'ok');
