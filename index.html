@@ -133,6 +133,7 @@
   <div class="grid" id="grade"></div>
 
   <h2 class="condensed">2. Confirme seu palpite</h2>
+  <div class="msg ok" id="jaVotou" style="display:none"></div>
   <form id="formPalpite" class="card-form" autocomplete="off">
     <label for="nome">Seu nome completo</label>
     <input type="text" id="nome" maxlength="80" placeholder="Ex.: Coach Júnior Silva">
@@ -253,6 +254,25 @@
     return min.padStart(2, '0') + ':' + seg;
   }
 
+  // Trava por aparelho: depois de apostar, o navegador lembra e não deixa votar de novo
+  function votoSalvo() {
+    try { return JSON.parse(localStorage.getItem('bolao_voto')) || null; } catch (e) { return null; }
+  }
+
+  function aplicarTrava() {
+    const voto = votoSalvo();
+    const box = $('jaVotou');
+    if (voto) {
+      box.innerHTML = `Seu palpite já foi salvo neste aparelho: <strong>${escapar(voto.nome)}</strong> — <strong>${escapar(voto.professor)}</strong>${voto.tempo ? ' — ' + escapar(voto.tempo) : ''}.`;
+      box.style.display = 'block';
+      $('formPalpite').style.display = 'none';
+      document.querySelectorAll('.prof').forEach(b => b.disabled = true);
+    } else {
+      box.style.display = 'none';
+      $('formPalpite').style.display = '';
+    }
+  }
+
   function mostrarMsg(texto, tipo) {
     const m = $('msg');
     m.textContent = texto;
@@ -264,6 +284,7 @@
     montarQuem();
     atualizarStatus();
     atualizarEscolhido();
+    aplicarTrava();
   }
 
   async function carregar() {
@@ -284,7 +305,7 @@
   // Clique no card escolhe o professor
   $('grade').addEventListener('click', (ev) => {
     const btn = ev.target.closest('.prof');
-    if (!btn || bolaoFechado()) return;
+    if (!btn || bolaoFechado() || votoSalvo()) return;
     escolhido = btn.dataset.prof;
     renderizarTudo();
   });
@@ -319,6 +340,7 @@
         mostrarMsg(resp.trocou
           ? `Palpite trocado! Agora você apostou em ${escolhido}.`
           : `Palpite salvo! Você apostou em ${escolhido}.`, 'ok');
+        try { localStorage.setItem('bolao_voto', JSON.stringify({ nome, professor: escolhido, tempo })); } catch (e) {}
         $('nome').value = '';
         $('tempo').value = '';
         escolhido = null;
